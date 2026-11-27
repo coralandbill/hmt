@@ -1,0 +1,57 @@
+# hmt 号源监听配置
+# 只查询、只提醒，不提交订单、不占号。
+# 首次使用：hmt init && hmt check
+
+poll:
+  # 常规轮询间隔（秒）；jitter 是随机抖动，避免固定节奏太像机器人
+  interval_seconds: 120
+  jitter_seconds: 20
+  # 放号时刻前后加密轮询
+  burst_interval_seconds: 15
+  burst_window_minutes: 10
+  burst_times: ["18:30", "20:00"]   # 新华：周二/四 18:30；复旦儿科：每日 20:00
+  # 只在这个时段内轮询，避免半夜打扰；写成 ["00:00", "23:59"] 表示全天
+  active_hours: ["07:00", "23:30"]
+  timeout_seconds: 15
+
+notify:
+  # stdout | serverchan | pushplus | wecom | macos
+  # serverchan / pushplus 都是推送到微信，扫码拿 key 即可
+  channel: stdout
+  # 同一条号源两次提醒的最小间隔（分钟）
+  repeat_minutes: 30
+  serverchan_sendkey: "${SERVERCHAN_SENDKEY}"
+  pushplus_token: "${PUSHPLUS_TOKEN}"
+  wecom_webhook: "${WECOM_WEBHOOK}"
+
+state_path: ./state.db
+log_path: ./hmt.log
+profile_dir: ./profiles
+
+targets:
+  - hospital: 上海新华医院
+    enabled: true
+    hospital_code: xinhua          # 用来给 profile 命名、拼接口参数
+    adapter: mock                  # 抓包接入后改成 generic
+    profile: xinhua
+    campus: 杨浦院区
+    department: 儿呼吸内科
+    dept_id: ""                    # 抓包后用 hmt depts / probe 确认
+    date_start: ""                 # 日期范围，含首尾；和 date_end 一起用
+    date_end: ""
+    doctor: ""                     # 不填=所有医生
+    include_expert: true           # 关掉就只查普通/专科，不查专家/特需
+    price_min: 0                   # 挂号费下限，0=不限
+    price_max: 0                   # 挂号费上限，0=不限
+    dates: []                      # 旧的单日写法，仍兼容
+    window_days: 7
+
+  - hospital: 复旦大学附属儿科医院
+    enabled: true
+    hospital_code: fudan_erke
+    adapter: mock
+    profile: fudan_erke
+    department: 小儿内科
+    dept_id: ""
+    dates: []
+    window_days: 7

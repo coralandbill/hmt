@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>号源监听</title>
+<style>
+  :root{
+    --bg:#f3f5f7; --card:#ffffff; --text:#16212c; --muted:#6b7785;
+    --line:#e6eaef; --accent:#0f766e; --accent-weak:#e7f3f0;
+    --danger:#c0392b; --danger-weak:#fdecea; --amber:#a16207; --amber-weak:#fdf6e3;
+    --shadow:0 1px 2px rgba(20,30,40,.04), 0 8px 24px rgba(20,30,40,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:940px;margin:0 auto;padding:34px 22px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;
+    box-shadow:0 6px 16px rgba(15,118,110,.25)}
+  h1{font-size:21px;margin:0;letter-spacing:.5px}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+  .status-pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:var(--shadow)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#aab4bf}
+  .dot.on{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.12);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(22,163,74,.12)}50%{box-shadow:0 0 0 7px rgba(22,163,74,.04)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .card h2{font-size:15px;margin:0 0 4px;letter-spacing:.3px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .kicker{font-size:11px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+  .summary{font-size:17px;font-weight:600;line-height:1.5}
+  .summary .sep{color:#c3ccd6;margin:0 6px;font-weight:400}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:9px}
+  .meta b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+  .actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+  button{font:inherit;border:0;cursor:pointer;border-radius:11px;padding:10px 16px;font-size:13.5px;
+    font-weight:500;transition:transform .08s ease, background .15s ease, opacity .15s}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.55;cursor:default}
+  .primary{background:var(--accent);color:#fff}
+  .primary:hover{background:#0b5f58}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+  .ghost:hover{background:#f7f9fa}
+  .danger{background:var(--danger-weak);color:var(--danger)}
+  .hidden{display:none !important}
+  .banner{display:flex;gap:9px;align-items:flex-start;background:var(--amber-weak);color:#7c4a03;
+    border:1px solid #f1e2bd;border-radius:13px;padding:12px 15px;font-size:13px;margin-bottom:18px}
+  .target{display:flex;gap:15px;padding:18px 0;border-top:1px solid var(--line)}
+  .target:first-of-type{border-top:0;padding-top:4px}
+  .switch{position:relative;width:42px;height:25px;flex:0 0 auto;margin-top:3px}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .track{position:absolute;inset:0;background:#cbd4dc;border-radius:999px;transition:.18s;cursor:pointer}
+  .track:after{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;
+    top:3px;left:3px;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch input:checked + .track{background:var(--accent)}
+  .switch input:checked + .track:after{transform:translateX(17px)}
+  .switch.mini{width:34px;height:20px;margin-top:0}
+  .switch.mini .track:after{width:14px;height:14px;top:3px;left:3px}
+  .switch.mini input:checked + .track:after{transform:translateX(14px)}
+  .mini-label{font-size:11.5px;color:var(--muted)}
+  .target-main{flex:1;min-width:0}
+  .target-head{display:flex;align-items:center;gap:9px;margin-bottom:11px;flex-wrap:wrap}
+  .hospital{font-weight:600;font-size:14.5px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:6px;background:#eef1f4;color:#5a6773}
+  .badge.ok{background:var(--accent-weak);color:var(--accent)}
+  .badge.amber{background:var(--amber-weak);color:var(--amber)}
+  .fields{display:grid;grid-template-columns:1.1fr 1.3fr .9fr .9fr;gap:10px}
+  .fields.filters{grid-template-columns:1.4fr .8fr .8fr;margin-top:10px}
+  .fields.filters.four{grid-template-columns:.9fr 1.3fr .8fr .8fr}
+  .fields label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
+  input,select,textarea{font:inherit;color:var(--text);background:#fbfcfd;border:1px solid var(--line);
+    border-radius:10px;padding:9px 11px;font-size:13.5px;width:100%;outline:none;transition:.15s}
+  input:focus,select:focus,textarea:focus{border-color:#8ec8c0;background:#fff;box-shadow:0 0 0 3px rgba(15,118,110,.08)}
+  textarea{resize:vertical;min-height:92px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5}
+  .row{display:flex;align-items:center;gap:12px;margin:12px 0}
+  .row > label{width:72px;flex:0 0 auto;color:var(--muted);font-size:12.5px}
+  .row select,.row input{max-width:420px}
+  .h5-box{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .h5-box code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    background:#f6f8f9;border:1px solid var(--line);padding:6px 9px;border-radius:7px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px;color:#40505f}
+  .hint{color:var(--muted);font-size:12px;line-height:1.6;margin-top:8px}
+  .save-row{display:flex;align-items:center;gap:12px;margin-top:16px}
+  .result{margin-top:12px;font-size:12.5px;line-height:1.6}
+  .result.ok{color:var(--accent)}
+  .result.err{color:var(--danger);white-space:pre-wrap}
+  .slots{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+  .slot{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:13px;padding:12px 15px;background:#fcfdfd}
+  .slot-when{flex:0 0 62px;text-align:center}
+  .slot-when b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+  .slot-when span{font-size:11px;color:var(--muted)}
+  .slot-body{flex:1;min-width:0}
+  .slot-period{font-size:14px;font-weight:500}
+  .slot-sub{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot-remain{flex:0 0 auto;background:var(--accent-weak);color:var(--accent);font-size:12.5px;
+    font-weight:600;padding:5px 10px;border-radius:8px}
+  .empty{color:var(--muted);font-size:13px;padding:16px 0 4px;text-align:center}
+  .logs{background:#0f1720;border-radius:12px;padding:13px 15px;height:190px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.75;color:#c9d4df}
+  .log-line{display:flex;gap:10px}
+  .log-line .lt{color:#5f7183;flex:0 0 auto}
+  .log-line.ERROR .lm{color:#ff9b8f}
+  .log-line.WARNING .lm{color:#ffd28a}
+  .log-line.INFO .lm{color:#c9d4df}
+  details.help{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+  details.help summary{cursor:pointer;font-size:12.5px;color:var(--muted);outline:none}
+  details.help ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11.5px;margin-top:8px}
+  .link{background:none;color:var(--muted);padding:4px 0;font-size:11.5px;text-decoration:underline}
+  .link:hover{color:var(--danger)}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#16212c;
+    color:#fff;padding:11px 18px;border-radius:11px;font-size:13px;opacity:0;pointer-events:none;
+    transition:.22s;z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:80vw}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:var(--danger)}
+  .fatal{padding:80px 20px;text-align:center;color:var(--muted)}
+  @media (max-width:700px){
+    .wrap{padding:22px 14px 40px}
+    .hero{flex-direction:column;align-items:flex-start}
+    .actions{justify-content:flex-start}
+    .fields{grid-template-columns:1fr 1fr}
+    .fields.filters{grid-template-columns:1fr 1fr}
+    .switch{margin-top:1px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">号</div>
+      <div>
+        <h1>号源监听</h1>
+        <p>只查询号源，收到通知你自己去挂</p>
+      </div>
+    </div>
+    <div class="status-pill"><span id="dot" class="dot"></span><span id="statusText">已停止</span></div>
+  </header>
+
+  <div id="demoBanner" class="banner hidden">
+    <span>⚠️</span>
+    <span>当前是演示数据。到下方「接入真实号源」粘贴一次 cURL，才会查真实号源。</span>
+  </div>
+
+  <section class="card hero">
+    <div>
+      <div class="kicker">当前任务</div>
+      <div id="summary" class="summary">加载中…</div>
+      <div class="meta">上次查询 <b id="lastRun">--</b>　·　下次 <b id="nextRun">--</b></div>
+    </div>
+    <div class="actions">
+      <button id="btnCheck" class="ghost">立即查询</button>
+      <button id="btnStart" class="primary">开始监听</button>
+      <button id="btnStop" class="danger hidden">停止监听</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>监听设置</h2>
+    <p class="sub">选院区、科室和日期范围（含首尾，最长 31 天）。</p>
+    <div id="targets"></div>
+    <div class="save-row">
+      <button id="btnSave" class="primary">保存设置</button>
+      <span id="saveHint" class="hint"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>微信通知</h2>
+    <p class="sub">有号时推送到微信。ServerChan / PushPlus 都是微信扫码拿 key，免费。</p>
+    <div class="row">
+      <label for="channel">渠道</label>
+      <select id="channel">
+        <option value="serverchan">ServerChan（微信）</option>
+        <option value="pushplus">PushPlus（微信）</option>
+        <option value="wecom">企业微信群机器人</option>
+        <option value="macos">Mac 本机通知</option>
+        <option value="stdout">只在后台日志（不推送）</option>
+      </select>
+    </div>
+    <div class="row" id="secretRow">
+      <label id="secretLabel" for="secret">SendKey</label>
+      <input id="secret" type="password" autocomplete="off" placeholder="粘贴 key">
+    </div>
+    <div id="channelHint" class="hint"></div>
+    <div class="save-row">
+      <button id="btnTestNotify" class="ghost">发送测试消息</button>
+      <span class="hint">点一下，微信收到就说明配置正确。</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>接入真实号源</h2>
+    <p class="sub">两家医院的号源都要登录态，第一次用需要从你微信里抓一次请求，之后全自动。</p>
+
+    <div class="row">
+      <label for="importHospital">医院</label>
+      <select id="importHospital"></select>
+    </div>
+    <div class="row">
+      <label>H5 入口</label>
+      <div class="h5-box">
+        <code id="h5Url">—</code>
+        <button id="btnCopyH5" class="link">复制链接</button>
+      </div>
+    </div>
+    <p id="h5Hint" class="hint"></p>
+    <textarea id="curl" placeholder="把 Proxyman / Charles 里 Copy as cURL 的内容粘贴到这里&#10;&#10;curl 'https://...' -H 'Cookie: ...'"></textarea>
+    <div class="save-row">
+      <button id="btnImport" class="primary">导入并测试</button>
+      <span class="hint">会自动识别日期、科室参数和号源字段。</span>
+    </div>
+    <div id="importResult" class="result"></div>
+
+    <details class="help">
+      <summary>怎么抓？点开看三步</summary>
+      <ol>
+        <li>电脑装 <b>Proxyman</b>（或 Charles），手机连同一 Wi-Fi 并设置代理，装好证书；</li>
+        <li>微信打开公众号 → 预约挂号 → 选科室和日期，让号源列表显示出来；</li>
+        <li>在 Proxyman 里找到那条返回号源的请求，右键 <b>Copy → Copy as cURL</b>，粘贴到上面。</li>
+      </ol>
+      <p class="hint">抓包和这个程序最好在同一台 Mac、同一网络。登录态过期后，重新抓一次覆盖即可。</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>可约号源</h2>
+    <p class="sub">点击「立即查询」或开始监听后，这里显示当前查到的号。</p>
+    <div id="slots" class="slots"><div class="empty">还没有查询结果</div></div>
+  </section>
+
+  <section class="card">
+    <h2>运行日志</h2>
+    <p class="sub">最近 80 条，出问题先看这里。</p>
+    <div id="logs" class="logs"></div>
+  </section>
+
+  <footer>
+    <span>只查询、只提醒，不提交订单、不占号。</span>
+    <button id="btnQuit" class="link">退出程序</button>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = (s) => document.querySelector(s);
+let cfg = null;
+let manualSlots = null;
+let refreshing = false;
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function api(path, options = {}) {
+  const opts = Object.assign({}, options);
+  opts.headers = Object.assign({"X-HMT-Token": TOKEN}, options.headers || {});
+  if (opts.body && !opts.headers["Content-Type"]) {
+    opts.headers["Content-Type"] = "application/json";
+  }
+  const res = await fetch(path, opts);
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* ignore */ }
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+let toastTimer = null;
+function toast(message, isError) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.className = "show" + (isError ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 3200);
+}
+
+function fmtTime(iso) {
+  if (!iso) return "--";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "--";
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function dateLabel(value) {
+  if (!value) return "未来 7 天";
+  const parts = value.split("-");
+  return Number(parts[1]) + "月" + Number(parts[2]) + "日";
+}
+
+function rangeLabel(t) {
+  const a = t.date_start || (t.dates && t.dates[0]) || "";
+  const b = t.date_end || (t.dates && t.dates[t.dates.length - 1]) || "";
+  if (!a && !b) return "未选日期";
+  if (a && b && a !== b) return dateLabel(a) + " ~ " + dateLabel(b);
+  return dateLabel(a || b);
+}
+
+function filterLabel(t) {
+  const bits = [];
+  if (t.doctor) bits.push("医生 " + t.doctor);
+  if (!t.include_expert) bits.push("不含专家");
+  if (t.price_min || t.price_max) {
+    bits.push("价格 " + (t.price_min || "不限") + "-" + (t.price_max || "不限") + "元");
+  }
+  return bits.length ? (" · " + bits.join(" · ")) : "";
+}
+
+function weekday(value) {
+  const d = new Date(value + "T00:00:00");
+  return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()] || "";
+}
+
+function renderSummary() {
+  const enabled = (cfg.targets || []).filter((t) => t.enabled);
+  const box = $("#summary");
+  if (!enabled.length) {
+    box.innerHTML = '<span style="color:#6b7785;font-weight:400">未启用监听目标</span>';
+    return;
+  }
+  box.innerHTML = enabled.map((t) =>
+    esc(t.hospital) + ' <span class="sep">·</span> ' + esc(t.department) +
+    ' <span class="sep">·</span> ' + esc(rangeLabel(t)) + esc(filterLabel(t))
+  ).join("<br>");
+
+  const hasDemo = enabled.some((t) => t.adapter === "mock");
+  $("#demoBanner").classList.toggle("hidden", !hasDemo);
+}
+
+async function loadDeptsFor(el, campus) {
+  const select = el.querySelector('[data-f="dept_id"]');
+  if (!select || el.dataset.adapter !== "xinhua") return;
+  const current = el.dataset.deptId || "";
+  select.disabled = true;
+  try {
+    const r = await api("/api/depts?campus=" + encodeURIComponent(campus));
+    const parts = ['<option value="">请选择科室</option>'];
+    for (const group of r.groups || []) {
+      parts.push('<optgroup label="' + esc(group.name) + '">');
+      for (const d of group.list || []) {
+        parts.push('<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>');
+      }
+      parts.push('</optgroup>');
+    }
+    select.innerHTML = parts.join("");
+    if (Array.from(select.options).some((o) => o.value === current)) {
+      select.value = current;
+    } else {
+      select.value = "";
+    }
+    loadDoctorsFor(el);
+  } catch (e) {
+    // 拉取失败时保留原来的单选项，不把界面清空
+  } finally {
+    select.disabled = false;
+  }
+}
+
+async function loadDoctorsFor(el) {
+  if (el.dataset.adapter !== "xinhua") return;
+  const field = el.querySelector('[data-f="doctor"]');
+  const dept = el.querySelector('[data-f="dept_id"]').value;
+  if (!field) return;
+  const current = field.value || el.dataset.doctor || "";
+  if (!dept) {
+    if (field.tagName === "SELECT") field.innerHTML = '<option value="">全部医生</option>';
+    return;
+  }
+  const campus = el.querySelector('[data-f="campus"]').value;
+  try {
+    const r = await api(
+      "/api/doctors?campus=" + encodeURIComponent(campus) +
+      "&dept_id=" + encodeURIComponent(dept)
+    );
+    if (field.tagName === "SELECT") {
+      const parts = ['<option value="">全部医生</option>'];
+      for (const d of r.doctors || []) {
+        parts.push('<option value="' + esc(d.name) + '">' + esc(d.name) +
+          (d.title ? "（" + esc(d.title) + "）" : "") + "</option>");
+      }
+      field.innerHTML = parts.join("");
+      if (Array.from(field.options).some((o) => o.value === current)) {
+        field.value = current;
+      } else {
+        field.value = "";
+      }
+    }
+  } catch (e) {
+    if (field.tagName === "SELECT") field.innerHTML = '<option value="">全部医生</option>';
+  }
+}
+
+function renderTargets() {
+  const box = $("#targets");
+  box.innerHTML = (cfg.targets || []).map((t) => {
+    let badge = '<span class="badge">演示数据</span>';
+    const real = t.adapter === "generic" || t.adapter === "xinhua" || t.adapter === "fudan_erke";
+    if (real && t.has_profile) {
+      badge = '<span class="badge ok">已接入</span>';
+    } else if (t.adapter !== "mock") {
+      badge = '<span class="badge amber">待接入</span>';
+    }
+    const isX = t.adapter === "xinhua";
+    const startVal = t.date_start || (t.dates && t.dates[0]) || "";
+    const endVal = t.date_end || (t.dates && t.dates[t.dates.length - 1]) || "";
+    const isF = t.adapter === "fudan_erke";
+    const doctorField = isX
+      ? `<select data-f="doctor"><option value="">全部医生</option>${
+          t.doctor ? `<option value="${esc(t.doctor)}" selected>${esc(t.doctor)}</option>` : ""
+        }</select>`
+      : `<input data-f="doctor" value="${esc(t.doctor)}" placeholder="不填=所有医生">`;
+    const modeField = isF
+      ? `<label><span>类型</span>
+           <select data-f="booking_mode">
+             <option value="appointment" ${t.booking_mode === "register" ? "" : "selected"}>自助预约</option>
+             <option value="register" ${t.booking_mode === "register" ? "selected" : ""}>当日挂号</option>
+           </select>
+         </label>`
+      : "";
+    const fields = isX ? `
+      <div class="fields">
+        <label><span>院区</span>
+          <select data-f="campus">
+            <option value="杨浦院区" ${t.campus === "奉贤院区" ? "" : "selected"}>杨浦院区</option>
+            <option value="奉贤院区" ${t.campus === "奉贤院区" ? "selected" : ""}>奉贤院区</option>
+          </select>
+        </label>
+        <label><span>科室</span>
+          <select data-f="dept_id"><option value="${esc(t.dept_id)}">${esc(t.department)}</option></select>
+        </label>
+        <label><span>开始</span>
+          <input type="date" data-f="date_start" value="${esc(startVal)}">
+        </label>
+        <label><span>结束</span>
+          <input type="date" data-f="date_end" value="${esc(endVal)}">
+        </label>
+      </div>` : `
+      <div class="fields">
+        <label><span>科室</span>
+          <input data-f="department" value="${esc(t.department)}" placeholder="例如 小儿呼吸科">
+        </label>
+        <label><span>科室 ID</span>
+          <input data-f="dept_id" value="${esc(t.dept_id)}" placeholder="可选">
+        </label>
+        <label><span>开始</span>
+          <input type="date" data-f="date_start" value="${esc(startVal)}">
+        </label>
+        <label><span>结束</span>
+          <input type="date" data-f="date_end" value="${esc(endVal)}">
+        </label>
+      </div>`;
+    return `
+      <div class="target" data-code="${esc(t.hospital_code)}" data-adapter="${esc(t.adapter)}" data-dept-id="${esc(t.dept_id)}" data-department="${esc(t.department)}" data-doctor="${esc(t.doctor)}">
+        <label class="switch">
+          <input type="checkbox" data-f="enabled" ${t.enabled ? "checked" : ""}>
+          <span class="track"></span>
+        </label>
+        <div class="target-main">
+          <div class="target-head">
+            <span class="hospital">${esc(t.hospital)}</span>
+            ${badge}
+            <label class="switch mini" title="开启：查询专家/特需/主任号；关闭：只查普通/专科">
+              <input type="checkbox" data-f="include_expert" ${t.include_expert ? "checked" : ""}>
+              <span class="track"></span>
+            </label>
+            <span class="mini-label">专家号</span>
+          </div>
+          ${fields}
+          <div class="fields filters${isF ? " four" : ""}">
+            ${modeField}
+            <label><span>医生</span>${doctorField}</label>
+            <label><span>最低价</span>
+              <input type="number" min="0" step="1" data-f="price_min" value="${t.price_min ? t.price_min : ""}" placeholder="不限">
+            </label>
+            <label><span>最高价</span>
+              <input type="number" min="0" step="1" data-f="price_max" value="${t.price_max ? t.price_max : ""}" placeholder="不限">
+            </label>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+
+  box.querySelectorAll('.target[data-adapter="xinhua"]').forEach((el) => {
+    const campusSelect = el.querySelector('[data-f="campus"]');
+    const deptSelect = el.querySelector('[data-f="dept_id"]');
+    loadDeptsFor(el, campusSelect.value);
+    campusSelect.addEventListener("change", (e) => {
+      el.dataset.deptId = "";
+      deptSelect.innerHTML = '<option value="">加载科室中…</option>';
+      loadDeptsFor(el, e.target.value);
+    });
+    deptSelect.addEventListener("change", (e) => {
+      el.dataset.deptId = e.target.value;
+      const opt = e.target.selectedOptions[0];
+      if (opt) el.dataset.department = opt.textContent;
+      loadDoctorsFor(el);
+    });
+  });
+}
+
+function renderNotify() {
+  $("#channel").value = cfg.notify.channel || "stdout";
+  syncSecretField();
+}
+
+function syncSecretField() {
+  const channel = $("#channel").value;
+  const map = {
+    serverchan: {label: "SendKey", field: "serverchan_sendkey", placeholder: "SCT...", hint: "去 sct.ftqq.com 微信扫码，复制 SendKey。"},
+    pushplus: {label: "Token", field: "pushplus_token", placeholder: "粘贴 token", hint: "去 pushplus.plus 微信扫码，复制 token。"},
+    wecom: {label: "Webhook", field: "wecom_webhook", placeholder: "https://qyapi.weixin.qq.com/...", hint: "企业微信群 → 添加机器人 → 复制 Webhook 地址。"}
+  };
+  const item = map[channel];
+  if (item) {
+    $("#secretRow").classList.remove("hidden");
+    $("#secretLabel").textContent = item.label;
+    $("#secret").placeholder = item.placeholder;
+    $("#secret").value = cfg.notify[item.field] || "";
+    $("#channelHint").textContent = item.hint;
+  } else {
+    $("#secretRow").classList.add("hidden");
+    $("#channelHint").textContent = channel === "macos"
+      ? "需要允许浏览器/系统通知权限。"
+      : "只写日志，不推送。适合先验证查询是否正常。";
+  }
+}
+
+function hospitalMeta(code) {
+  return (cfg.hospitals && cfg.hospitals[code]) || {};
+}
+
+function updateH5() {
+  const meta = hospitalMeta($("#importHospital").value);
+  $("#h5Url").textContent = meta.h5 || "—";
+  $("#h5Hint").textContent = meta.hint || "";
+}
+
+function renderImportOptions() {
+  const select = $("#importHospital");
+  const current = select.value;
+  select.innerHTML = (cfg.targets || []).map((t) =>
+    `<option value="${esc(t.hospital_code)}">${esc(t.hospital)}</option>`
+  ).join("");
+  if (current && cfg.targets.some((t) => t.hospital_code === current)) {
+    select.value = current;
+  }
+  updateH5();
+}
+
+function collectTargets() {
+  return Array.from(document.querySelectorAll(".target")).map((el) => {
+    const isXinhua = el.dataset.adapter === "xinhua";
+    let department;
+    let deptId;
+    let campus = "";
+    if (isXinhua) {
+      const select = el.querySelector('[data-f="dept_id"]');
+      deptId = select.value;
+      const opt = select.selectedOptions[0];
+      department = opt ? opt.textContent.trim() : (el.dataset.department || "");
+      campus = el.querySelector('[data-f="campus"]').value;
+    } else {
+      department = el.querySelector('[data-f="department"]').value.trim();
+      deptId = el.querySelector('[data-f="dept_id"]').value.trim();
+    }
+    return {
+      hospital_code: el.dataset.code,
+      enabled: el.querySelector('[data-f="enabled"]').checked,
+      department,
+      dept_id: deptId,
+      campus,
+      date_start: el.querySelector('[data-f="date_start"]').value,
+      date_end: el.querySelector('[data-f="date_end"]').value,
+      doctor: el.querySelector('[data-f="doctor"]').value.trim(),
+      booking_mode: el.querySelector('[data-f="booking_mode"]') ? el.querySelector('[data-f="booking_mode"]').value : "appointment",
+      include_expert: el.querySelector('[data-f="include_expert"]').checked,
+      price_min: el.querySelector('[data-f="price_min"]').value,
+      price_max: el.querySelector('[data-f="price_max"]').value
+    };
+  });
+}
+
+function collectNotify() {
+  const channel = $("#channel").value;
+  const payload = {channel};
+  const secret = $("#secret").value.trim();
+  if (channel === "serverchan") payload.serverchan_sendkey = secret;
+  if (channel === "pushplus") payload.pushplus_token = secret;
+  if (channel === "wecom") payload.wecom_webhook = secret;
+  return payload;
+}
+
+async function loadConfig() {
+  cfg = await api("/api/config");
+  renderTargets();
+  renderNotify();
+  renderImportOptions();
+  renderSummary();
+}
+
+async function save(silent) {
+  const payload = {targets: collectTargets(), notify: collectNotify()};
+  cfg = await api("/api/config", {method: "POST", body: JSON.stringify(payload)});
+  renderTargets();
+  renderNotify();
+  renderImportOptions();
+  renderSummary();
+  if (!silent) toast("设置已保存");
+}
+
+function renderSlots(slots, emptyText) {
+  const box = $("#slots");
+  if (!slots || !slots.length) {
+    box.innerHTML = '<div class="empty">' + esc(emptyText || "当前没有可约号源") + "</div>";
+    return;
+  }
+  box.innerHTML = slots.map((s) => `
+    <div class="slot">
+      <div class="slot-when">
+        <b>${esc((s.date || "").slice(5))}</b>
+        <span>${esc(weekday(s.date))}</span>
+      </div>
+      <div class="slot-body">
+        <div class="slot-period">${esc(s.period || "时段未知")}</div>
+        <div class="slot-sub">${esc(s.hospital)} · ${esc(s.department)}${s.doctor ? " · " + esc(s.doctor) : ""}</div>
+      </div>
+      <div class="slot-remain">余 ${esc(s.remaining)}</div>
+    </div>`).join("");
+}
+
+function renderLogs(events) {
+  const box = $("#logs");
+  if (!events || !events.length) {
+    box.innerHTML = '<div class="log-line"><span class="lt">--:--:--</span><span class="lm">等待启动…</span></div>';
+    return;
+  }
+  box.innerHTML = events.map((e) =>
+    `<div class="log-line ${esc(e.level)}"><span class="lt">${esc(e.time)}</span><span class="lm">${esc(e.msg)}</span></div>`
+  ).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function refreshStatus() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const s = await api("/api/status");
+    $("#dot").className = "dot" + (s.running ? " on" : "");
+    $("#statusText").textContent = s.running ? "运行中" : "已停止";
+    $("#btnStart").classList.toggle("hidden", s.running);
+    $("#btnStop").classList.toggle("hidden", !s.running);
+    $("#lastRun").textContent = fmtTime(s.last_run);
+    $("#nextRun").textContent = fmtTime(s.next_run);
+    renderLogs(s.events);
+    if (s.slots && s.slots.length) {
+      renderSlots(s.slots);
+    } else if (manualSlots) {
+      renderSlots(manualSlots);
+    }
+    if (s.last_error) {
+      $("#logs").innerHTML +=
+        `<div class="log-line ERROR"><span class="lt">!</span><span class="lm">${esc(s.last_error)}</span></div>`;
+    }
+  } catch (e) { /* 服务可能正在退出 */ }
+  finally { refreshing = false; }
+}
+
+$("#channel").addEventListener("change", () => {
+  syncSecretField();
+});
+
+$("#importHospital").addEventListener("change", updateH5);
+
+$("#btnCopyH5").addEventListener("click", async () => {
+  const text = $("#h5Url").textContent;
+  if (!text || text === "—") return;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("链接已复制，去微信里粘贴打开");
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast("链接已复制，去微信里粘贴打开");
+  }
+});
+
+$("#btnSave").addEventListener("click", async () => {
+  try {
+    await save(false);
+    $("#saveHint").textContent = "已保存";
+    setTimeout(() => { $("#saveHint").textContent = ""; }, 2000);
+  } catch (e) { toast(e.message, true); }
+});
+
+$("#btnStart").addEventListener("click", async () => {
+  const btn = $("#btnStart");
+  const demo = (cfg.targets || []).some((t) => t.enabled && t.adapter === "mock");
+  if (demo && !confirm("当前还是演示数据，不会查真实号源。仍然开始监听吗？")) return;
+  btn.disabled = true;
+  try {
+    await save(true);
+    await api("/api/monitor/start", {method: "POST", body: "{}"});
+    toast("开始监听");
+    await refreshStatus();
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$("#btnStop").addEventListener("click", async () => {
+  try {
+    await api("/api/monitor/stop", {method: "POST", body: "{}"});
+    toast("已停止");
+    await refreshStatus();
+  } catch (e) { toast(e.message, true); }
+});
+
+$("#btnCheck").addEventListener("click", async () => {
+  const btn = $("#btnCheck");
+  btn.disabled = true;
+  btn.textContent = "查询中…";
+  try {
+    await save(true);
+    const r = await api("/api/check", {method: "POST", body: "{}"});
+    manualSlots = r.slots;
+    renderSlots(r.slots);
+    toast("查到 " + r.slots.length + " 条可约号源");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "立即查询"; }
+});
+
+$("#btnTestNotify").addEventListener("click", async () => {
+  const btn = $("#btnTestNotify");
+  btn.disabled = true;
+  try {
+    await save(true);
+    await api("/api/notify/test", {method: "POST", body: "{}"});
+    toast("测试消息已发送，去微信看看");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$("#btnImport").addEventListener("click", async () => {
+  const btn = $("#btnImport");
+  const hospital = $("#importHospital").value;
+  const curl = $("#curl").value.trim();
+  if (!curl) { toast("先把 cURL 粘贴进来", true); return; }
+  btn.disabled = true;
+  btn.textContent = "导入中…";
+  $("#importResult").className = "result";
+  $("#importResult").textContent = "";
+  try {
+    await save(true);
+    const r = await api("/api/import", {
+      method: "POST",
+      body: JSON.stringify({hospital, curl})
+    });
+    $("#importResult").className = "result ok";
+    $("#importResult").textContent =
+      "导入成功：" + r.date + " 查到 " + r.slots.length + " 条。" +
+      (r.message || "字段映射已自动写入。");
+    manualSlots = r.slots;
+    renderSlots(r.slots);
+    await loadConfig();
+    toast("已接入真实号源");
+  } catch (e) {
+    $("#importResult").className = "result err";
+    $("#importResult").textContent = "导入失败：" + e.message;
+    toast("导入失败", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "导入并测试";
+  }
+});
+
+$("#btnQuit").addEventListener("click", async () => {
+  if (!confirm("退出后监听会停止，确定退出？")) return;
+  try {
+    await api("/api/quit", {method: "POST", body: "{}"});
+  } catch (e) { /* ignore */ }
+  document.body.innerHTML =
+    '<div class="fatal"><h2>已退出</h2><p>可以关闭这个页面了。下次双击「号源监听」重新打开。</p></div>';
+});
+
+(async function init() {
+  try {
+    await loadConfig();
+    await refreshStatus();
+    setInterval(refreshStatus, 2000);
+  } catch (e) {
+    document.body.innerHTML =
+      '<div class="fatal"><h2>界面加载失败</h2><p>' + esc(e.message) + "</p></div>";
+  }
+})();
+</script>
+</body>
+</html>

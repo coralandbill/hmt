@@ -1,0 +1,22 @@
+[project]
+name = "hmt"
+version = "0.1.0"
+description = "医院公众号号源监听工具（只监听，不抢号）"
+requires-python = ">=3.9"
+dependencies = [
+  "requests>=2.25",
+  "PyYAML>=5.4",
+]
+
+[project.scripts]
+hmt = "hmt.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["hmt*"]
+
+[tool.setuptools.package-data]
+hmt = ["templates/*.yaml", "webui/*.html", "decrypt/*.js"]
